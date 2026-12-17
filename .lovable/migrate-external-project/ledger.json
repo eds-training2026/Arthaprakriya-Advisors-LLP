@@ -1,0 +1,16 @@
+[
+  {"capability":"code: single-page discovery experience (home, quiz, loading, results, directory, details)","source":"app/page.tsx, app/discovery-experience.tsx","outcome":"migrate","status":"verified","next_action":"none"},
+  {"capability":"design: custom stylesheet, Geist / Geist Mono / Cormorant Garamond fonts","source":"app/globals.css, app/layout.tsx","outcome":"migrate","status":"verified","next_action":"none"},
+  {"capability":"assets: campus hero image","source":"public/college-campus.png","outcome":"migrate to Lovable asset (webp)","status":"verified","next_action":"none"},
+  {"capability":"metadata: title, description, theme colour","source":"app/layout.tsx","outcome":"migrate","status":"verified","next_action":"none"},
+  {"capability":"schema","source":"none detected","outcome":"absent","status":"verified","next_action":"none"},
+  {"capability":"records","source":"none detected; colleges and questions are sample data in code","outcome":"kept in code","status":"verified","next_action":"none"},
+  {"capability":"auth identities and authorization","source":"none detected","outcome":"absent","status":"verified","next_action":"none"},
+  {"capability":"uploaded file bytes / storage","source":"none detected","outcome":"absent","status":"verified","next_action":"none"},
+  {"capability":"external provider: Unsplash image URLs","source":"app/discovery-experience.tsx","outcome":"preserve","status":"verified","next_action":"none"},
+  {"capability":"external provider: Vercel Analytics","source":"app/layout.tsx (@vercel/analytics)","outcome":"removed: source-platform analytics, does not run outside Vercel","status":"accepted","next_action":"user can ask for visitor analytics in Lovable"},
+  {"capability":"contact: mailto:hello@arthaprakriya.com links","source":"app/discovery-experience.tsx","outcome":"preserve","status":"verified","next_action":"none"},
+  {"capability":"public endpoints, callbacks, webhooks, schedules, secrets","source":"none detected","outcome":"absent","status":"verified","next_action":"none"},
+  {"capability":"cutover","source":"n/a","outcome":"publish when ready","status":"pending","next_action":"user publishes"},
+  {"capability":"verification","source":"n/a","outcome":"build + browser walkthrough","status":"verified","next_action":"none"}
+]
