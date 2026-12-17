@@ -4,6 +4,10 @@ import campusDesignImg from "@/assets/images/campus_design_mumbai_1797438694022.
 import campusLawImg from "@/assets/images/campus_law_delhi_1797438694200.jpg";
 import campusMedicalImg from "@/assets/images/campus_medical_chennai_1797438694998.jpg";
 import campusTechImg from "@/assets/images/campus_tech_bengaluru_1797438692432.jpg";
+import galleryCampusBuildingImg from "@/assets/images/gallery_campus_building_1797509439949.jpg";
+import galleryCollegeLibraryImg from "@/assets/images/gallery_college_library_1797509439675.jpg";
+import galleryComputerLabImg from "@/assets/images/gallery_computer_lab_1797509439022.jpg";
+import galleryCulturalEventImg from "@/assets/images/gallery_cultural_event_1797509439247.jpg";
 
 export type QuizQuestion = {
   title: string;
@@ -12,6 +16,12 @@ export type QuizQuestion = {
   options: string[];
   images: string[];
   multi?: boolean;
+};
+
+export type GalleryPhoto = {
+  src: string;
+  label: string;
+  caption: string;
 };
 
 export type CollegeProfile = {
@@ -31,6 +41,7 @@ export type CollegeProfile = {
   baseScore: number;
   image: string;
   website: string;
+  gallery: GalleryPhoto[];
 };
 
 export type MatchedCollege = CollegeProfile & {
@@ -106,6 +117,29 @@ export const questions: QuizQuestion[] = [
   },
 ];
 
+const sampleCampusGallery: GalleryPhoto[] = [
+  {
+    src: galleryCampusBuildingImg,
+    label: "Campus building",
+    caption: "Main academic courtyard and sunlit walkways",
+  },
+  {
+    src: galleryComputerLabImg,
+    label: "Computer lab",
+    caption: "Daylit workstations and hands-on learning spaces",
+  },
+  {
+    src: galleryCollegeLibraryImg,
+    label: "College library",
+    caption: "Quiet reading halls, study tables, and reference stacks",
+  },
+  {
+    src: galleryCulturalEventImg,
+    label: "Cultural event",
+    caption: "Student performances and campus festival gatherings",
+  },
+];
+
 export const colleges: CollegeProfile[] = [
   {
     id: "atria-bengaluru",
@@ -125,6 +159,7 @@ export const colleges: CollegeProfile[] = [
     baseScore: 76,
     image: campusTechImg,
     website: "https://www.atria.edu",
+    gallery: sampleCampusGallery,
   },
   {
     id: "pinnacle-pune",
@@ -144,6 +179,7 @@ export const colleges: CollegeProfile[] = [
     baseScore: 75,
     image: campusBusinessImg,
     website: "",
+    gallery: sampleCampusGallery,
   },
   {
     id: "meridian-mumbai",
@@ -163,6 +199,7 @@ export const colleges: CollegeProfile[] = [
     baseScore: 74,
     image: campusDesignImg,
     website: "",
+    gallery: sampleCampusGallery,
   },
   {
     id: "kaveri-chennai",
@@ -182,6 +219,7 @@ export const colleges: CollegeProfile[] = [
     baseScore: 74,
     image: campusMedicalImg,
     website: "",
+    gallery: sampleCampusGallery,
   },
   {
     id: "indraprastha-delhi",
@@ -201,6 +239,7 @@ export const colleges: CollegeProfile[] = [
     baseScore: 75,
     image: campusLawImg,
     website: "",
+    gallery: sampleCampusGallery,
   },
   {
     id: "nalanda-bengaluru",
@@ -220,6 +259,7 @@ export const colleges: CollegeProfile[] = [
     baseScore: 73,
     image: campusAsset.url,
     website: "",
+    gallery: sampleCampusGallery,
   },
 ];
 

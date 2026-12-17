@@ -1,16 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 type Phase = "showing" | "leaving" | "gone";
 
-// Full-screen opening screen inspired by the Arthaprakriya brand artwork.
-// Plays on every page load/refresh and slides smoothly upward to reveal the site.
+const BRAND_LETTERS = "Arthaprakriya".split("");
+
+// Full-screen opening screen for Arthaprakriya Advisors LLP.
+// Plays on every page load/refresh and slides smoothly upward to reveal the main site.
 export function IntroLoader() {
   const [phase, setPhase] = useState<Phase>("showing");
+  const [playCount, setPlayCount] = useState(0);
+  const [hasPointer, setHasPointer] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const tiltRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const holdDuration = prefersReducedMotion ? 450 : 1450;
-    const unmountDuration = prefersReducedMotion ? 650 : 2300;
+    const holdDuration = prefersReducedMotion ? 900 : 6200;
+    const unmountDuration = prefersReducedMotion ? 1100 : 7050;
 
     const leaveTimer = window.setTimeout(() => setPhase("leaving"), holdDuration);
     const removeTimer = window.setTimeout(() => setPhase("gone"), unmountDuration);
@@ -19,145 +26,143 @@ export function IntroLoader() {
       window.clearTimeout(leaveTimer);
       window.clearTimeout(removeTimer);
     };
-  }, []);
+  }, [playCount]);
 
   if (phase === "gone") return null;
 
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const root = containerRef.current;
+    if (!root) return;
+    const rect = root.getBoundingClientRect();
+    root.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    root.style.setProperty("--my", `${event.clientY - rect.top}px`);
+    if (!hasPointer) setHasPointer(true);
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tilt = tiltRef.current;
+    const trigger = triggerRef.current;
+    if (!tilt || !trigger) return;
+    const bfRect = trigger.getBoundingClientRect();
+    const cx = bfRect.left + bfRect.width / 2;
+    const cy = bfRect.top + bfRect.height / 2;
+    const dx = Math.max(
+      -1,
+      Math.min(1, (event.clientX - cx) / Math.max(window.innerWidth * 0.45, 1)),
+    );
+    const dy = Math.max(
+      -1,
+      Math.min(1, (event.clientY - cy) / Math.max(window.innerHeight * 0.45, 1)),
+    );
+    tilt.style.transform = `translate3d(${(dx * 5).toFixed(2)}px, ${(dy * 4).toFixed(2)}px, 0) rotate(${(dx * 11).toFixed(2)}deg)`;
+  };
+
+  const handlePointerLeave = () => {
+    setHasPointer(false);
+    if (tiltRef.current) tiltRef.current.style.transform = "";
+  };
+
+  const replayAnimation = () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setPhase("showing");
+    setPlayCount((count) => count + 1);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      replayAnimation();
+    }
+  };
+
   return (
     <div
-      className={`intro-loader ${phase === "leaving" ? "leaving" : ""}`}
+      ref={containerRef}
+      className={`intro-loader ${hasPointer ? "has-pointer" : ""} ${phase === "leaving" ? "leaving" : ""}`}
       role="status"
       aria-live="polite"
       aria-label="Arthaprakriya Advisors LLP"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
     >
-      <div className="intro-backdrop" aria-hidden="true" />
+      <div className="intro-dot-field" aria-hidden="true" />
 
-      {/* Top-left sweeping navy & gold corner ribbons */}
-      <svg
-        className="intro-ribbon intro-ribbon-tl"
-        viewBox="0 0 600 360"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="intro-navy-tl" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#04193d" />
-            <stop offset="100%" stopColor="#0e3875" />
-          </linearGradient>
-          <linearGradient id="intro-gold-tl" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#d7a240" />
-            <stop offset="55%" stopColor="#f2d282" />
-            <stop offset="100%" stopColor="#d7a240" />
-          </linearGradient>
-        </defs>
-        <path d="M0,0 L540,0 C390,115 245,215 0,295 Z" fill="#dce7f5" opacity="0.65" />
-        <path d="M0,0 L355,0 C245,88 155,148 0,188 Z" fill="url(#intro-gold-tl)" />
-        <path d="M0,0 L338,0 C235,82 145,140 0,176 Z" fill="url(#intro-navy-tl)" />
-        <path d="M0,0 L230,0 C150,62 90,104 0,132 Z" fill="#07224f" opacity="0.72" />
-      </svg>
+      <div className="intro-center" key={playCount}>
+        <div className="bf-slot">
+          <div className="bf-flight">
+            <div className="bf-tilt" ref={tiltRef}>
+              <button
+                ref={triggerRef}
+                type="button"
+                className="bf-trigger"
+                aria-label="Replay intro animation"
+                onClick={replayAnimation}
+                onKeyDown={handleKeyDown}
+              >
+                <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+                  <g transform="translate(50 52)">
+                    <g className="bf-wing-left">
+                      <path
+                        d="M -2 -5 C -6 -26, -28 -38, -38 -28 C -46 -20, -40 0, -21 1 C -11 1.5, -5 0, -2 -2 Z"
+                        fill="#1d3a2e"
+                      />
+                      <path
+                        d="M -2 1 C -8 2, -26 4, -30 16 C -33 26, -22 32, -12 25 C -6 20, -3 12, -2 5 Z"
+                        fill="#1d3a2e"
+                      />
+                    </g>
+                    <g className="bf-wing-right">
+                      <path
+                        d="M 2 -5 C 6 -26, 28 -38, 38 -28 C 46 -20, 40 0, 21 1 C 11 1.5, 5 0, 2 -2 Z"
+                        fill="#b08d45"
+                      />
+                      <path
+                        d="M 2 1 C 8 2, 26 4, 30 16 C 33 26, 22 32, 12 25 C 6 20, 3 12, 2 5 Z"
+                        fill="#b08d45"
+                      />
+                    </g>
+                  </g>
 
-      {/* Bottom-right sweeping navy & gold corner ribbons */}
-      <svg
-        className="intro-ribbon intro-ribbon-br"
-        viewBox="0 0 600 360"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="intro-navy-br" x1="100%" y1="100%" x2="0%" y2="0%">
-            <stop offset="0%" stopColor="#04193d" />
-            <stop offset="100%" stopColor="#0e3875" />
-          </linearGradient>
-          <linearGradient id="intro-gold-br" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#d7a240" />
-            <stop offset="55%" stopColor="#f2d282" />
-            <stop offset="100%" stopColor="#d7a240" />
-          </linearGradient>
-        </defs>
-        <path d="M600,360 L70,360 C235,245 380,150 600,82 Z" fill="#dce7f5" opacity="0.6" />
-        <path d="M600,360 L195,360 C320,255 440,172 600,114 Z" fill="url(#intro-gold-br)" />
-        <path d="M600,360 L218,360 C340,262 455,184 600,132 Z" fill="url(#intro-navy-br)" />
-      </svg>
-
-      <div className="intro-center">
-        {/* Brand emblem: orbital gold ring, star, graduation cap, and open book */}
-        <div className="intro-emblem" aria-hidden="true">
-          <svg viewBox="0 0 180 150" fill="none">
-            <defs>
-              <linearGradient id="emblem-gold" x1="15%" y1="0%" x2="85%" y2="100%">
-                <stop offset="0%" stopColor="#ecc972" />
-                <stop offset="50%" stopColor="#d49e3a" />
-                <stop offset="100%" stopColor="#f0cf7b" />
-              </linearGradient>
-              <linearGradient id="emblem-navy" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#0d3572" />
-                <stop offset="100%" stopColor="#061d46" />
-              </linearGradient>
-            </defs>
-
-            {/* Circular gold arc */}
-            <path
-              d="M42 126 A 64 64 0 1 1 138 126"
-              stroke="url(#emblem-gold)"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              opacity="0.88"
-            />
-            {/* Top 4-point star */}
-            <path
-              d="M90 8 L93.5 19.5 L105 23 L93.5 26.5 L90 38 L86.5 26.5 L75 23 L86.5 19.5 Z"
-              fill="url(#emblem-gold)"
-            />
-
-            {/* Graduation cap */}
-            <path d="M90 48 L128 65 L90 82 L52 65 Z" fill="url(#emblem-navy)" />
-            <path
-              d="M67 74 V89 C67 96 77 101 90 101 C103 101 113 96 113 89 V74 L90 84 Z"
-              fill="url(#emblem-navy)"
-            />
-            <path d="M90 65 L64 76 V91" stroke="#e6bc63" strokeWidth="2.2" strokeLinecap="round" />
-            <circle cx="90" cy="65" r="2.6" fill="#f0cf7b" />
-            <path d="M64 90 L60.5 101 H67.5 Z" fill="#e0b052" />
-
-            {/* Open book pages */}
-            <path
-              d="M87 124 C74 109 53 102 31 102 L26 108 C47 109 69 116 87 129 Z"
-              fill="url(#emblem-navy)"
-            />
-            <path
-              d="M93 124 C106 109 127 102 149 102 L154 108 C133 109 111 116 93 129 Z"
-              fill="url(#emblem-navy)"
-            />
-            <path
-              d="M87 122 C75 104 56 95 36 93 L32 99 C51 101 70 109 87 124 Z"
-              fill="url(#emblem-gold)"
-            />
-            <path
-              d="M93 122 C105 104 124 95 144 93 L148 99 C129 101 110 109 93 124 Z"
-              fill="url(#emblem-gold)"
-            />
-          </svg>
+                  <path
+                    d="M50 38 C51.8 38 52.2 43 51.9 50 C51.6 59 50.8 68 50 69 C49.2 68 48.4 59 48.1 50 C47.8 43 48.2 38 50 38 Z"
+                    fill="#1d3a2e"
+                  />
+                  <circle cx="50" cy="36.5" r="2.2" fill="#1d3a2e" />
+                  <path
+                    d="M49 35.5 C46.5 29.5, 42.5 25.5, 38.5 23.5"
+                    stroke="#1d3a2e"
+                    strokeWidth="1.35"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M51 35.5 C53.5 29.5, 57.5 25.5, 61.5 23.5"
+                    stroke="#1d3a2e"
+                    strokeWidth="1.35"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="38.5" cy="23.5" r="1.2" fill="#1d3a2e" />
+                  <circle cx="61.5" cy="23.5" r="1.2" fill="#1d3a2e" />
+                </svg>
+              </button>
+            </div>
+          </div>
         </div>
 
-        <h1 className="intro-wordmark">Arthaprakriya</h1>
-
-        <div className="intro-subtitle-row">
-          <span className="intro-rule" aria-hidden="true" />
-          <span className="intro-entity">Advisors LLP</span>
-          <span className="intro-rule" aria-hidden="true" />
+        <div className="intro-wordmark-mask">
+          <h1 className="intro-wordmark" aria-label="Arthaprakriya">
+            {BRAND_LETTERS.map((char, index) => (
+              <span key={`${char}-${index}`} className="intro-letter" aria-hidden="true">
+                {char}
+              </span>
+            ))}
+          </h1>
         </div>
 
-        <p className="intro-tagline">
-          Your Trusted <strong>Education Partner</strong>
-        </p>
+        <div className="intro-divider" aria-hidden="true" />
 
-        <p className="intro-pillars">
-          <span>Expert Guidance</span>
-          <span className="intro-dot" aria-hidden="true" />
-          <span>Better Choices</span>
-          <span className="intro-dot" aria-hidden="true" />
-          <span>Brighter Future</span>
-        </p>
+        <div className="intro-copy">
+          <p className="intro-entity">Advisors LLP</p>
+          <p className="intro-tagline">Clear guidance for choosing the right college and course.</p>
+        </div>
       </div>
     </div>
   );

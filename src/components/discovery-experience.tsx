@@ -7,10 +7,14 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   GraduationCap,
   Heart,
+  Images,
   MapPin,
+  Maximize2,
   Menu,
   Pause,
   Play,
@@ -49,6 +53,14 @@ const loadMessages = [
   "Understanding your goals",
   "Shortlisting relevant courses",
   "Finding colleges that fit",
+];
+
+const marqueeItems = [
+  "Admissions guidance open for 2027",
+  "Find colleges matched to your stream, city & annual budget",
+  "Compare tuition, courses & campus galleries side by side",
+  "Shortlist & save favourite colleges for quick review",
+  "Speak 1-on-1 with an Arthaprakriya education advisor",
 ];
 
 // The quiz's right-hand panel plays a campus video first, then local photos that drift and cross-fade.
@@ -115,6 +127,7 @@ export function DiscoveryExperience() {
   const [comparedIds, setComparedIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [websiteModalCollege, setWebsiteModalCollege] = useState<CollegeProfile | null>(null);
+  const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [enquired, setEnquired] = useState(false);
   const [search, setSearch] = useState("");
@@ -124,6 +137,7 @@ export function DiscoveryExperience() {
   const [loadingLine, setLoadingLine] = useState(0);
   const [reelPlaying, setReelPlaying] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const touchStartXRef = useRef<number | null>(null);
   const openAdvisorForm = useAdvisorForm();
 
   // Hydrate saved shortlist from localStorage after mount.
@@ -179,6 +193,10 @@ export function DiscoveryExperience() {
       window.clearInterval(interval);
       window.clearTimeout(timeout);
     };
+  }, [screen]);
+
+  useEffect(() => {
+    if (screen !== "details") setGalleryIndex(null);
   }, [screen]);
 
   useEffect(() => {
@@ -267,6 +285,7 @@ export function DiscoveryExperience() {
     setSelectedCollegeId(id);
     setReturnScreen(source);
     setEnquired(false);
+    setGalleryIndex(null);
     setScreen("details");
   };
 
@@ -332,104 +351,129 @@ export function DiscoveryExperience() {
           : "colleges";
 
   const renderStickyHeader = () => (
-    <header className="site-header">
-      <div className="site-header-inner">
-        <BrandLockup onClick={goHome} />
+    <>
+      <header className="site-header">
+        <div className="site-header-inner">
+          <BrandLockup onClick={goHome} />
 
-        <nav className="desktop-nav" aria-label="Primary navigation">
-          <button
-            type="button"
-            className={`nav-link ${activeNav === "home" ? "active" : ""}`}
-            onClick={goHome}
-          >
-            Home
-          </button>
-          <button
-            type="button"
-            className={`nav-link ${activeNav === "discover" ? "active" : ""}`}
-            onClick={() => startQuiz(false)}
-          >
-            Find matches
-          </button>
-          <button
-            type="button"
-            className={`nav-link ${activeNav === "colleges" ? "active" : ""}`}
-            onClick={() => openDirectory(false)}
-          >
-            Colleges
-          </button>
-          <button
-            type="button"
-            className={`nav-link ${activeNav === "saved" ? "active" : ""}`}
-            onClick={() => openDirectory(true)}
-          >
-            Saved{savedIds.length > 0 ? ` (${savedIds.length})` : ""}
-          </button>
-        </nav>
-
-        <div className="header-actions">
-          <button
-            type="button"
-            className="button-primary header-cta"
-            onClick={() => talkToAdvisor()}
-          >
-            <span>Talk to an advisor</span>
-            <ArrowUpRight size={15} />
-          </button>
-          <button
-            type="button"
-            className="mobile-menu"
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen((open) => !open)}
-          >
-            {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
-          </button>
-        </div>
-      </div>
-
-      <div
-        className={`mobile-nav-drawer ${mobileMenuOpen ? "open" : ""}`}
-        aria-hidden={!mobileMenuOpen}
-      >
-        <div className="mobile-nav-drawer-inner">
-          <nav className="mobile-nav-panel" aria-label="Mobile navigation">
-            <button type="button" className={activeNav === "home" ? "active" : ""} onClick={goHome}>
-              <span>Home</span>
-              <ArrowRight size={16} />
+          <nav className="desktop-nav" aria-label="Primary navigation">
+            <button
+              type="button"
+              className={`nav-link ${activeNav === "home" ? "active" : ""}`}
+              onClick={goHome}
+            >
+              Home
             </button>
             <button
               type="button"
-              className={activeNav === "discover" ? "active" : ""}
+              className={`nav-link ${activeNav === "discover" ? "active" : ""}`}
               onClick={() => startQuiz(false)}
             >
-              <span>Help me find my college</span>
-              <ArrowRight size={16} />
+              Find matches
             </button>
             <button
               type="button"
-              className={activeNav === "colleges" ? "active" : ""}
+              className={`nav-link ${activeNav === "colleges" ? "active" : ""}`}
               onClick={() => openDirectory(false)}
             >
-              <span>Explore colleges</span>
-              <ArrowUpRight size={16} />
+              Colleges
             </button>
             <button
               type="button"
-              className={activeNav === "saved" ? "active" : ""}
+              className={`nav-link ${activeNav === "saved" ? "active" : ""}`}
               onClick={() => openDirectory(true)}
             >
-              <span>Saved shortlist{savedIds.length > 0 ? ` (${savedIds.length})` : ""}</span>
-              <Heart size={16} />
-            </button>
-            <button type="button" className="mobile-nav-cta" onClick={() => talkToAdvisor()}>
-              <span>Talk to an advisor</span>
-              <ArrowUpRight size={16} />
+              Saved{savedIds.length > 0 ? ` (${savedIds.length})` : ""}
             </button>
           </nav>
+
+          <div className="header-actions">
+            <button
+              type="button"
+              className="button-primary header-cta"
+              onClick={() => talkToAdvisor()}
+            >
+              <span>Talk to an advisor</span>
+              <ArrowUpRight size={15} />
+            </button>
+            <button
+              type="button"
+              className="mobile-menu"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+            </button>
+          </div>
+        </div>
+
+        <div
+          className={`mobile-nav-drawer ${mobileMenuOpen ? "open" : ""}`}
+          aria-hidden={!mobileMenuOpen}
+        >
+          <div className="mobile-nav-drawer-inner">
+            <nav className="mobile-nav-panel" aria-label="Mobile navigation">
+              <button
+                type="button"
+                className={activeNav === "home" ? "active" : ""}
+                onClick={goHome}
+              >
+                <span>Home</span>
+                <ArrowRight size={16} />
+              </button>
+              <button
+                type="button"
+                className={activeNav === "discover" ? "active" : ""}
+                onClick={() => startQuiz(false)}
+              >
+                <span>Help me find my college</span>
+                <ArrowRight size={16} />
+              </button>
+              <button
+                type="button"
+                className={activeNav === "colleges" ? "active" : ""}
+                onClick={() => openDirectory(false)}
+              >
+                <span>Explore colleges</span>
+                <ArrowUpRight size={16} />
+              </button>
+              <button
+                type="button"
+                className={activeNav === "saved" ? "active" : ""}
+                onClick={() => openDirectory(true)}
+              >
+                <span>Saved shortlist{savedIds.length > 0 ? ` (${savedIds.length})` : ""}</span>
+                <Heart size={16} />
+              </button>
+              <button type="button" className="mobile-nav-cta" onClick={() => talkToAdvisor()}>
+                <span>Talk to an advisor</span>
+                <ArrowUpRight size={16} />
+              </button>
+            </nav>
+          </div>
+        </div>
+      </header>
+
+      <div className="announcement-marquee" role="region" aria-label="Admissions announcements">
+        <div className="announcement-track">
+          <div className="announcement-group">
+            {marqueeItems.map((item) => (
+              <span key={item} className="announcement-item">
+                {item}
+              </span>
+            ))}
+          </div>
+          <div className="announcement-group" aria-hidden="true">
+            {marqueeItems.map((item) => (
+              <span key={`dup-${item}`} className="announcement-item">
+                {item}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
-    </header>
+    </>
   );
 
   const renderCompareTray = () => {
@@ -1170,6 +1214,48 @@ export function DiscoveryExperience() {
           </div>
         </section>
 
+        <section className="detail-gallery" aria-labelledby="campus-gallery-heading">
+          <div className="detail-gallery-head">
+            <div>
+              <p className="eyebrow">Campus gallery</p>
+              <h2 id="campus-gallery-heading">Life around campus</h2>
+            </div>
+            <button type="button" className="gallery-quick-btn" onClick={() => setGalleryIndex(0)}>
+              <Images size={15} />
+              <span>Quick view ({college.gallery.length})</span>
+            </button>
+          </div>
+          <div className="detail-gallery-grid">
+            {college.gallery.map((photo, index) => (
+              <button
+                type="button"
+                key={photo.label}
+                className="gallery-thumb-card"
+                onClick={() => setGalleryIndex(index)}
+                aria-label={`Open ${photo.label} photo for ${college.name}`}
+              >
+                <div className="gallery-thumb-media">
+                  <img
+                    src={photo.src}
+                    alt={`${photo.label} at ${college.name}`}
+                    loading="lazy"
+                    width={800}
+                    height={600}
+                    referrerPolicy="no-referrer"
+                  />
+                  <span className="gallery-thumb-zoom" aria-hidden="true">
+                    <Maximize2 size={14} />
+                  </span>
+                </div>
+                <div className="gallery-thumb-meta">
+                  <strong>{photo.label}</strong>
+                  <small>{photo.caption}</small>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
         <section className="detail-body">
           <div className="detail-intro">
             <p className="eyebrow">A closer look</p>
@@ -1216,6 +1302,113 @@ export function DiscoveryExperience() {
           statistics are represented.
         </p>
       </main>
+
+      <Dialog.Root
+        open={galleryIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setGalleryIndex(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="adv-overlay" />
+          <Dialog.Content
+            className="adv-dialog gallery-dialog"
+            onKeyDown={(event) => {
+              if (galleryIndex === null) return;
+              if (event.key === "ArrowRight") {
+                event.preventDefault();
+                setGalleryIndex((galleryIndex + 1) % college.gallery.length);
+              } else if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                setGalleryIndex(
+                  (galleryIndex - 1 + college.gallery.length) % college.gallery.length,
+                );
+              }
+            }}
+          >
+            <div className="adv-sheet-handle" aria-hidden="true" />
+            <Dialog.Close className="adv-close" aria-label="Close campus gallery">
+              <X size={18} />
+            </Dialog.Close>
+            {galleryIndex !== null && college.gallery[galleryIndex] && (
+              <>
+                <span className="adv-kicker">
+                  Campus gallery · {galleryIndex + 1} of {college.gallery.length}
+                </span>
+                <Dialog.Title className="adv-title gallery-dialog-title">
+                  {college.gallery[galleryIndex].label}
+                </Dialog.Title>
+                <Dialog.Description className="adv-desc">
+                  {college.name} — {college.gallery[galleryIndex].caption}
+                </Dialog.Description>
+                <div
+                  className="gallery-stage"
+                  onTouchStart={(event) => {
+                    touchStartXRef.current = event.touches[0]?.clientX ?? null;
+                  }}
+                  onTouchEnd={(event) => {
+                    if (touchStartXRef.current === null || galleryIndex === null) return;
+                    const deltaX =
+                      (event.changedTouches[0]?.clientX ?? touchStartXRef.current) -
+                      touchStartXRef.current;
+                    touchStartXRef.current = null;
+                    if (Math.abs(deltaX) < 36) return;
+                    if (deltaX < 0) {
+                      setGalleryIndex((galleryIndex + 1) % college.gallery.length);
+                    } else {
+                      setGalleryIndex(
+                        (galleryIndex - 1 + college.gallery.length) % college.gallery.length,
+                      );
+                    }
+                  }}
+                >
+                  <img
+                    key={college.gallery[galleryIndex].src}
+                    src={college.gallery[galleryIndex].src}
+                    alt={`${college.gallery[galleryIndex].label} at ${college.name}`}
+                    referrerPolicy="no-referrer"
+                  />
+                  <button
+                    type="button"
+                    className="gallery-nav-btn prev"
+                    aria-label="Previous photo"
+                    onClick={() =>
+                      setGalleryIndex(
+                        (galleryIndex - 1 + college.gallery.length) % college.gallery.length,
+                      )
+                    }
+                  >
+                    <ChevronLeft size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    className="gallery-nav-btn next"
+                    aria-label="Next photo"
+                    onClick={() => setGalleryIndex((galleryIndex + 1) % college.gallery.length)}
+                  >
+                    <ChevronRight size={20} />
+                  </button>
+                </div>
+                <div className="gallery-strip" role="tablist" aria-label="Choose campus photo">
+                  {college.gallery.map((photo, index) => (
+                    <button
+                      type="button"
+                      key={photo.label}
+                      role="tab"
+                      aria-selected={index === galleryIndex}
+                      className={`gallery-strip-btn ${index === galleryIndex ? "active" : ""}`}
+                      onClick={() => setGalleryIndex(index)}
+                    >
+                      <img src={photo.src} alt={photo.label} referrerPolicy="no-referrer" />
+                      <span>{photo.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       <Dialog.Root
         open={Boolean(websiteModalCollege)}
