@@ -50,6 +50,23 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const url = new URL(request.url);
+      if (request.method === "GET" && url.pathname.startsWith("/api/preview-media/")) {
+        const mediaId = url.pathname.slice("/api/preview-media/".length);
+        const { getPreviewMedia } = await import("./lib/preview-media.server");
+        const media = getPreviewMedia(mediaId);
+        if (!media) {
+          return new Response("Not found", { status: 404 });
+        }
+        return new Response(new Uint8Array(media.bytes), {
+          status: 200,
+          headers: {
+            "content-type": media.mimeType,
+            "cache-control": "public, max-age=3600",
+            "x-content-type-options": "nosniff",
+          },
+        });
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

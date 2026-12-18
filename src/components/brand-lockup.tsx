@@ -1,4 +1,4 @@
-import { Compass } from "lucide-react";
+import { ButterflyMark } from "@/components/butterfly-mark";
 
 type BrandLockupProps = {
   compact?: boolean;
@@ -14,7 +14,7 @@ export function BrandLockup({ compact = false, onClick }: BrandLockupProps) {
       aria-label="Arthaprakriya Advisors LLP — Return to home"
     >
       <span className="brand-mark" aria-hidden="true">
-        <Compass size={compact ? 17 : 19} strokeWidth={1.75} />
+        <ButterflyMark />
       </span>
       <span className="brand-text">
         <strong>Arthaprakriya</strong>

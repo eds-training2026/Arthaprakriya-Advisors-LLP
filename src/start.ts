@@ -26,7 +26,11 @@ const csrfMiddleware = createCsrfMiddleware({
 
 const safeAttachSupabaseAuth = createMiddleware({ type: "function" }).client(async ({ next }) => {
   if (!import.meta.env["VITE_SUPABASE_URL"] || !import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]) {
-    return next();
+    const { getMemoryAdminToken } = await import("@/lib/admin-memory-token");
+    const memoryToken = getMemoryAdminToken();
+    return next({
+      headers: memoryToken ? { Authorization: `Bearer ${memoryToken}` } : {},
+    });
   }
   const { supabase } = await import("@/integrations/supabase/client");
   const { data } = await supabase.auth.getSession();

@@ -2,21 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { enquirySchema } from "./enquiry-schema";
 
-type MockEnquiry = {
-  id: string;
-  name: string;
-  phone: string;
-  email: string | null;
-  interest: string | null;
-  message: string | null;
-  college: string | null;
-  quiz_answers: Record<string, string> | null;
-  created_at: string;
-};
-
-// MOCKED — in-memory fallback when Supabase is not configured (data lost on container sleep)
-const mockEnquiries: MockEnquiry[] = [];
-
 // Stores one "Talk to an advisor" enquiry and emails the project's owner about it.
 export const submitAdvisorEnquiry = createServerFn({ method: "POST" })
   .inputValidator((input) => enquirySchema.parse(input))
@@ -42,7 +27,18 @@ export const submitAdvisorEnquiry = createServerFn({ method: "POST" })
       }
     } else {
       console.warn("[AI Studio] Supabase not configured — storing advisor enquiry in memory");
-      mockEnquiries.push({ ...record, created_at: new Date().toISOString() });
+      const { addPreviewEnquiry } = await import("@/lib/preview-enquiries.server");
+      addPreviewEnquiry({
+        id,
+        name: record.name,
+        phone: record.phone,
+        email: record.email,
+        interest: record.interest,
+        message: record.message,
+        college: record.college,
+        quizAnswers: record.quiz_answers,
+        createdAt: new Date().toISOString(),
+      });
     }
 
     if (data.trap) return { ok: true as const }; // a bot: stored, not emailed

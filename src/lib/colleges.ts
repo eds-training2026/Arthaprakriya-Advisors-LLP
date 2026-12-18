@@ -8,8 +8,11 @@ import galleryCampusBuildingImg from "@/assets/images/gallery_campus_building_17
 import galleryCollegeLibraryImg from "@/assets/images/gallery_college_library_1797509439675.jpg";
 import galleryComputerLabImg from "@/assets/images/gallery_computer_lab_1797509439022.jpg";
 import galleryCulturalEventImg from "@/assets/images/gallery_cultural_event_1797509439247.jpg";
+import { DEFAULT_SCORING_CONFIG, type ScoringConfig } from "@/lib/admin-schema";
 
 export type QuizQuestion = {
+  id?: string;
+  stepOrder?: number;
   title: string;
   description: string;
   aside: string;
@@ -42,12 +45,25 @@ export type CollegeProfile = {
   image: string;
   website: string;
   gallery: GalleryPhoto[];
+  isPublished?: boolean;
+};
+
+export type ScoreBreakdown = {
+  baseScore: number;
+  disciplinePts: number;
+  cityPts: number;
+  budgetPts: number;
+  priorityPts: number;
+  subjectPts: number;
+  rawScore: number;
+  cappedScore: number;
 };
 
 export type MatchedCollege = CollegeProfile & {
   match: string;
   matchScore: number;
   tag: string;
+  scoreBreakdown: ScoreBreakdown;
 };
 
 export const questions: QuizQuestion[] = [
@@ -117,7 +133,7 @@ export const questions: QuizQuestion[] = [
   },
 ];
 
-const sampleCampusGallery: GalleryPhoto[] = [
+export const sampleCampusGallery: GalleryPhoto[] = [
   {
     src: galleryCampusBuildingImg,
     label: "Campus building",
@@ -138,6 +154,16 @@ const sampleCampusGallery: GalleryPhoto[] = [
     label: "Cultural event",
     caption: "Student performances and campus festival gatherings",
   },
+];
+
+export const presetCollegeImages = [
+  { label: "Bengaluru Tech Campus", src: campusTechImg },
+  { label: "Pune Business Campus", src: campusBusinessImg },
+  { label: "Mumbai Design Studio", src: campusDesignImg },
+  { label: "Chennai Health Sciences", src: campusMedicalImg },
+  { label: "Delhi Law Campus", src: campusLawImg },
+  { label: "Liberal Arts Courtyard", src: campusAsset.url },
+  ...sampleCampusGallery.map((item) => ({ label: item.label, src: item.src })),
 ];
 
 export const colleges: CollegeProfile[] = [
@@ -271,9 +297,11 @@ function matchesBudget(annualFeeLakhs: number, budgetChoice: string | undefined)
   return true;
 }
 
-export function getPersonalizedMatches(
+export function scoreAllColleges(
   answers: Record<number, string | string[]>,
   preferredSubject: string,
+  catalogColleges: CollegeProfile[] = colleges,
+  scoring: ScoringConfig = DEFAULT_SCORING_CONFIG,
 ): MatchedCollege[] {
   const studyField = typeof answers[0] === "string" ? answers[0] : undefined;
   const city = typeof answers[1] === "string" ? answers[1] : undefined;
@@ -281,17 +309,22 @@ export function getPersonalizedMatches(
   const priorities = Array.isArray(answers[4]) ? answers[4] : [];
   const subjectNeedle = preferredSubject.trim().toLowerCase();
 
-  const scored = colleges.map((college) => {
-    let score = college.baseScore;
+  const scored = catalogColleges.map((college) => {
+    const baseScore = college.baseScore;
+    let disciplinePts = 0;
+    let cityPts = 0;
+    let budgetPts = 0;
+    let priorityPts = 0;
+    let subjectPts = 0;
     let reason = college.defaultTag;
 
     if (studyField && college.discipline === studyField) {
-      score += 14;
+      disciplinePts = scoring.disciplineMatchPts;
       reason = "Strong course fit";
     }
 
     if (city && city !== "Open to anywhere" && college.city === city) {
-      score += 6;
+      cityPts = scoring.cityMatchPts;
       if (studyField && college.discipline === studyField) {
         reason = "Course & city match";
       } else {
@@ -304,14 +337,17 @@ export function getPersonalizedMatches(
       budget !== "I’m still exploring" &&
       matchesBudget(college.annualFeeLakhs, budget)
     ) {
-      score += 4;
+      budgetPts = scoring.budgetMatchPts;
       if (reason === college.defaultTag) reason = "Within your budget";
     }
 
     const matchedPriorities = priorities.filter((priority) =>
       college.highlights.includes(priority),
     );
-    score += Math.min(matchedPriorities.length * 2, 4);
+    priorityPts = Math.min(
+      matchedPriorities.length * scoring.priorityEachPts,
+      scoring.priorityMaxPts,
+    );
     if (matchedPriorities.length > 0 && reason === college.defaultTag) {
       reason = matchedPriorities[0] ?? college.defaultTag;
     }
@@ -322,18 +358,39 @@ export function getPersonalizedMatches(
         .toLowerCase()
         .includes(subjectNeedle)
     ) {
-      score += 3;
+      subjectPts = scoring.subjectMatchPts;
       reason = "Matches your subject";
     }
 
-    const capped = Math.min(97, Math.max(72, score));
+    const rawScore = baseScore + disciplinePts + cityPts + budgetPts + priorityPts + subjectPts;
+    const cappedScore = Math.min(scoring.maxScore, Math.max(scoring.minScore, rawScore));
+
     return {
       ...college,
-      matchScore: capped,
-      match: `${capped}%`,
+      matchScore: cappedScore,
+      match: `${cappedScore}%`,
       tag: reason,
+      scoreBreakdown: {
+        baseScore,
+        disciplinePts,
+        cityPts,
+        budgetPts,
+        priorityPts,
+        subjectPts,
+        rawScore,
+        cappedScore,
+      },
     };
   });
 
-  return scored.sort((a, b) => b.matchScore - a.matchScore).slice(0, 3);
+  return scored.sort((a, b) => b.matchScore - a.matchScore);
+}
+
+export function getPersonalizedMatches(
+  answers: Record<number, string | string[]>,
+  preferredSubject: string,
+  catalogColleges: CollegeProfile[] = colleges,
+  scoring: ScoringConfig = DEFAULT_SCORING_CONFIG,
+): MatchedCollege[] {
+  return scoreAllColleges(answers, preferredSubject, catalogColleges, scoring).slice(0, 3);
 }

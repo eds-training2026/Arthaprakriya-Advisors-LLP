@@ -1,4 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,7 +12,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Compass,
   GraduationCap,
   Heart,
   Images,
@@ -30,24 +32,22 @@ import campusVideoAsset from "@/assets/campus-students-walking.mp4.asset.json";
 import campusAsset from "@/assets/college-campus.webp.asset.json";
 import { useAdvisorForm } from "@/components/advisor-form";
 import { BrandLockup } from "@/components/brand-lockup";
-import { colleges, getPersonalizedMatches, questions, type CollegeProfile } from "@/lib/colleges";
+import { ButterflyMark } from "@/components/butterfly-mark";
+import { DEFAULT_SCORING_CONFIG } from "@/lib/admin-schema";
+import { getPublicCatalog } from "@/lib/catalog.functions";
+import {
+  colleges as defaultColleges,
+  getPersonalizedMatches,
+  questions as defaultQuestions,
+  type CollegeProfile,
+  type QuizQuestion,
+} from "@/lib/colleges";
 
 type Screen = "home" | "quiz" | "loading" | "results" | "directory" | "details";
 type ReturnScreen = "results" | "directory";
 type Answers = Record<number, string | string[]>;
 
 const SAVED_STORAGE_KEY = "arthaprakriya_saved_colleges";
-
-const locations = ["All locations", "Bengaluru", "Pune", "Mumbai", "Chennai", "Delhi NCR"];
-const disciplines = [
-  "All disciplines",
-  "Engineering & Technology",
-  "Business & Management",
-  "Medicine & Healthcare",
-  "Design & Creative Arts",
-  "Law & Public Policy",
-  "Arts & Humanities",
-];
 
 const loadMessages = [
   "Understanding your goals",
@@ -122,7 +122,7 @@ export function DiscoveryExperience() {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [preferredSubject, setPreferredSubject] = useState("");
-  const [selectedCollegeId, setSelectedCollegeId] = useState<string>(colleges[0]?.id ?? "");
+  const [selectedCollegeId, setSelectedCollegeId] = useState<string>(defaultColleges[0]?.id ?? "");
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [comparedIds, setComparedIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -140,6 +140,58 @@ export function DiscoveryExperience() {
   const touchStartXRef = useRef<number | null>(null);
   const openAdvisorForm = useAdvisorForm();
 
+  const fetchCatalog = useServerFn(getPublicCatalog);
+  const { data: catalogData } = useQuery({
+    queryKey: ["public-catalog"],
+    queryFn: () => fetchCatalog(),
+    staleTime: 30_000,
+  });
+
+  const colleges: CollegeProfile[] = useMemo(() => {
+    if (!catalogData?.colleges?.length) return defaultColleges;
+    return catalogData.colleges.map((item) => ({
+      id: item.id,
+      name: item.name,
+      city: item.city,
+      location: item.location,
+      discipline: item.discipline,
+      course: item.course,
+      fee: item.fee,
+      annualFeeLakhs: item.annualFeeLakhs,
+      duration: item.duration,
+      accreditation: item.accreditation,
+      highlights: item.highlights,
+      overview: item.overview,
+      defaultTag: item.defaultTag,
+      baseScore: item.baseScore,
+      image: item.image,
+      website: item.website,
+      isPublished: item.isPublished,
+      gallery: item.gallery.map((photo) => ({
+        src: photo.imageUrl,
+        label: photo.label,
+        caption: photo.caption,
+      })),
+    }));
+  }, [catalogData]);
+
+  const questions: QuizQuestion[] = useMemo(() => {
+    if (!catalogData?.questions?.length) return defaultQuestions;
+    return catalogData.questions;
+  }, [catalogData]);
+
+  const scoringConfig = catalogData?.scoringConfig ?? DEFAULT_SCORING_CONFIG;
+
+  const locations = useMemo(() => {
+    const unique = Array.from(new Set(colleges.map((college) => college.city))).sort();
+    return ["All locations", ...unique];
+  }, [colleges]);
+
+  const disciplines = useMemo(() => {
+    const unique = Array.from(new Set(colleges.map((college) => college.discipline))).sort();
+    return ["All disciplines", ...unique];
+  }, [colleges]);
+
   // Hydrate saved shortlist from localStorage after mount.
   useEffect(() => {
     try {
@@ -155,7 +207,7 @@ export function DiscoveryExperience() {
     } catch {
       // Ignore storage errors in private browsing.
     }
-  }, []);
+  }, [colleges]);
 
   useEffect(() => {
     try {
@@ -302,8 +354,8 @@ export function DiscoveryExperience() {
   };
 
   const matchedColleges = useMemo(
-    () => getPersonalizedMatches(answers, preferredSubject),
-    [answers, preferredSubject],
+    () => getPersonalizedMatches(answers, preferredSubject, colleges, scoringConfig),
+    [answers, preferredSubject, colleges, scoringConfig],
   );
 
   const visibleColleges = useMemo(
@@ -319,7 +371,7 @@ export function DiscoveryExperience() {
         const matchesSaved = !savedOnly || savedIds.includes(college.id);
         return matchesSearch && matchesLocation && matchesDiscipline && matchesSaved;
       }),
-    [search, locationFilter, disciplineFilter, savedOnly, savedIds],
+    [colleges, search, locationFilter, disciplineFilter, savedOnly, savedIds],
   );
 
   const comparedColleges = useMemo(
@@ -338,7 +390,7 @@ export function DiscoveryExperience() {
           };
         })
         .filter((item): item is NonNullable<typeof item> => Boolean(item)),
-    [comparedIds, matchedColleges],
+    [comparedIds, matchedColleges, colleges],
   );
 
   const activeNav =
@@ -695,8 +747,18 @@ export function DiscoveryExperience() {
           </section>
 
           <footer className="home-footer">
-            <span>Arthaprakriya Advisors LLP</span>
-            <span>Personal guidance for better educational choices</span>
+            <span className="footer-brand">
+              <span className="footer-brand-mark" aria-hidden="true">
+                <ButterflyMark />
+              </span>
+              Arthaprakriya Advisors LLP
+            </span>
+            <span className="footer-meta-links">
+              <span>Personal guidance for better educational choices</span>
+              <Link to="/admin" className="footer-admin-link">
+                Admin portal
+              </Link>
+            </span>
           </footer>
         </main>
       </div>
@@ -835,7 +897,7 @@ export function DiscoveryExperience() {
       <main className="loading-screen">
         <div className="loading-brand">
           <span className="brand-mark" aria-hidden="true">
-            <Compass size={18} />
+            <ButterflyMark />
           </span>
           <span>Arthaprakriya</span>
         </div>
@@ -1214,47 +1276,53 @@ export function DiscoveryExperience() {
           </div>
         </section>
 
-        <section className="detail-gallery" aria-labelledby="campus-gallery-heading">
-          <div className="detail-gallery-head">
-            <div>
-              <p className="eyebrow">Campus gallery</p>
-              <h2 id="campus-gallery-heading">Life around campus</h2>
-            </div>
-            <button type="button" className="gallery-quick-btn" onClick={() => setGalleryIndex(0)}>
-              <Images size={15} />
-              <span>Quick view ({college.gallery.length})</span>
-            </button>
-          </div>
-          <div className="detail-gallery-grid">
-            {college.gallery.map((photo, index) => (
+        {college.gallery.length > 0 && (
+          <section className="detail-gallery" aria-labelledby="campus-gallery-heading">
+            <div className="detail-gallery-head">
+              <div>
+                <p className="eyebrow">Campus gallery</p>
+                <h2 id="campus-gallery-heading">Life around campus</h2>
+              </div>
               <button
                 type="button"
-                key={photo.label}
-                className="gallery-thumb-card"
-                onClick={() => setGalleryIndex(index)}
-                aria-label={`Open ${photo.label} photo for ${college.name}`}
+                className="gallery-quick-btn"
+                onClick={() => setGalleryIndex(0)}
               >
-                <div className="gallery-thumb-media">
-                  <img
-                    src={photo.src}
-                    alt={`${photo.label} at ${college.name}`}
-                    loading="lazy"
-                    width={800}
-                    height={600}
-                    referrerPolicy="no-referrer"
-                  />
-                  <span className="gallery-thumb-zoom" aria-hidden="true">
-                    <Maximize2 size={14} />
-                  </span>
-                </div>
-                <div className="gallery-thumb-meta">
-                  <strong>{photo.label}</strong>
-                  <small>{photo.caption}</small>
-                </div>
+                <Images size={15} />
+                <span>Quick view ({college.gallery.length})</span>
               </button>
-            ))}
-          </div>
-        </section>
+            </div>
+            <div className="detail-gallery-grid">
+              {college.gallery.map((photo, index) => (
+                <button
+                  type="button"
+                  key={photo.label}
+                  className="gallery-thumb-card"
+                  onClick={() => setGalleryIndex(index)}
+                  aria-label={`Open ${photo.label} photo for ${college.name}`}
+                >
+                  <div className="gallery-thumb-media">
+                    <img
+                      src={photo.src}
+                      alt={`${photo.label} at ${college.name}`}
+                      loading="lazy"
+                      width={800}
+                      height={600}
+                      referrerPolicy="no-referrer"
+                    />
+                    <span className="gallery-thumb-zoom" aria-hidden="true">
+                      <Maximize2 size={14} />
+                    </span>
+                  </div>
+                  <div className="gallery-thumb-meta">
+                    <strong>{photo.label}</strong>
+                    <small>{photo.caption}</small>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className="detail-body">
           <div className="detail-intro">
